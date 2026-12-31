@@ -1,0 +1,105 @@
+# Lab 02 request checklist. Run from the top on a fresh local database.
+# Substitute the IDs returned by the two creates if they differ from these values.
+@base = http://localhost:8080
+@profileId = 1
+@listingId = 1
+@missingId = 999999999
+
+### Create a profile. Expect 201, Location, and profile DTO fields.
+POST {{base}}/api/profiles
+Content-Type: application/json
+
+{"deskName":"Media Lab Lending Desk","email":"media-desk@example.test","equipmentSummary":"Camera and audio equipment","tags":["media"]}
+
+### Retrieve the profile. Expect 200.
+GET {{base}}/api/profiles/{{profileId}}
+
+### List profiles. Expect the new desk in an array.
+GET {{base}}/api/profiles
+
+### Find a complete tag in mixed case. Expect one matching desk.
+GET {{base}}/api/profiles/search?tag=mEdIa
+
+### Create a listing for that desk. Expect 201, Location, and ownerId in the response.
+POST {{base}}/api/listings
+Content-Type: application/json
+
+{"assetName":"Camera CAM-014","description":"Mirrorless camera kit with battery and bag","tags":["camera"],"ownerId":{{profileId}}}
+
+### Retrieve the listing. Expect 200 and the numeric ownerId.
+GET {{base}}/api/listings/{{listingId}}
+
+### List equipment. Expect the camera in an array.
+GET {{base}}/api/listings
+
+### Find the complete listing tag in mixed case. Expect one matching listing.
+GET {{base}}/api/listings/search?tag=cAmErA
+
+### List equipment under its owner. Expect the camera in an array.
+GET {{base}}/api/listings/by-owner/{{profileId}}
+
+### Try a partial tag. Expect 200 and [].
+GET {{base}}/api/listings/search?tag=cam
+
+### Try an unknown owner. Expect 404.
+GET {{base}}/api/listings/by-owner/{{missingId}}
+
+### Try an unknown profile. Expect 404.
+GET {{base}}/api/profiles/{{missingId}}
+
+### Try an unknown listing. Expect 404.
+GET {{base}}/api/listings/{{missingId}}
+
+### Try the same email in uppercase. Expect 409.
+POST {{base}}/api/profiles
+Content-Type: application/json
+
+{"deskName":"Duplicate desk","email":"MEDIA-DESK@example.test","equipmentSummary":"Cameras","tags":["camera"]}
+
+### Try creating a listing for an unknown desk. Expect 404.
+POST {{base}}/api/listings
+Content-Type: application/json
+
+{"assetName":"Unknown owner","description":"Camera","tags":["camera"],"ownerId":{{missingId}}}
+
+### Replace the profile. Expect 200 and the original ID.
+PUT {{base}}/api/profiles/{{profileId}}
+Content-Type: application/json
+
+{"deskName":"Media Lab Lending Desk","email":"media-desk@example.test","equipmentSummary":"Cameras and lenses","tags":["media","optics"]}
+
+### Patch only the desk name. Expect 200 with email, summary, and tags preserved.
+PATCH {{base}}/api/profiles/{{profileId}}
+Content-Type: application/json
+
+{"deskName":"Media Equipment Desk"}
+
+### Try a body missing required PUT fields. Expect 400.
+PUT {{base}}/api/profiles/{{profileId}}
+Content-Type: application/json
+
+{"deskName":"Media Equipment Desk"}
+
+### Replace the listing. Expect 200 and the original ID.
+PUT {{base}}/api/listings/{{listingId}}
+Content-Type: application/json
+
+{"assetName":"Camera CAM-014","description":"Mirrorless camera with two batteries","tags":["camera","optics"],"ownerId":{{profileId}}}
+
+### Patch only the description. Expect 200 with assetName, tags, and ownerId preserved.
+PATCH {{base}}/api/listings/{{listingId}}
+Content-Type: application/json
+
+{"description":"Mirrorless camera with two batteries and a bag"}
+
+### Try an explicit null. Expect 400.
+PATCH {{base}}/api/listings/{{listingId}}
+Content-Type: application/json
+
+{"description":null}
+
+### Stop and restart the app from the same directory, then confirm the saved profile.
+GET {{base}}/api/profiles/{{profileId}}
+
+### Confirm the listing and its relationship survived the restart.
+GET {{base}}/api/listings/by-owner/{{profileId}}

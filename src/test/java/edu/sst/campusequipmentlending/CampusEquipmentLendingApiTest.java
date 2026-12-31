@@ -158,6 +158,11 @@ class CampusEquipmentLendingApiTest {
         mvc.perform(get("/api/listings/{id}", unknown)).andExpect(status().isNotFound());
         mvc.perform(get("/api/listings/by-owner/{id}", unknown)).andExpect(status().isNotFound());
         json(post("/api/listings"), listingBody(unknown)).andExpect(status().isNotFound());
+        json(post("/api/listings"), listingBody(owner).replace("\"ownerId\":" + owner, "\"ownerId\":" + owner + ".9"))
+                .andExpect(status().isBadRequest());
+        json(patch("/api/profiles/{id}", owner), """
+                {"deskName":" "}
+                """).andExpect(status().isBadRequest());
         json(patch("/api/listings/{id}", listing), """
                 {"assetName":"Rejected","ownerId":%d}
                 """.formatted(unknown)).andExpect(status().isNotFound());

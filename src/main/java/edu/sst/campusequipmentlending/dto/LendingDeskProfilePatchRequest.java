@@ -11,18 +11,18 @@ import java.util.Set;
 
 public class LendingDeskProfilePatchRequest {
     @JsonSetter(nulls = Nulls.FAIL)
-    @Pattern(regexp = "(?s).*\\S.*", message = "must not be blank")
+    @Pattern(regexp = "(?s).*\\P{javaWhitespace}.*", message = "must not be blank")
     @Size(max = 255)
     private String deskName;
 
     @JsonSetter(nulls = Nulls.FAIL)
-    @Pattern(regexp = "(?s).*\\S.*", message = "must not be blank")
+    @Pattern(regexp = "(?s).*\\P{javaWhitespace}.*", message = "must not be blank")
     @Email
     @Size(max = 255)
     private String email;
 
     @JsonSetter(nulls = Nulls.FAIL)
-    @Pattern(regexp = "(?s).*\\S.*", message = "must not be blank")
+    @Pattern(regexp = "(?s).*\\P{javaWhitespace}.*", message = "must not be blank")
     @Size(max = 2000)
     private String equipmentSummary;
 

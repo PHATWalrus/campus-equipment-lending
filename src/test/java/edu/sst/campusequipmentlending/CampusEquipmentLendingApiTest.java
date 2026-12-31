@@ -48,10 +48,10 @@ class CampusEquipmentLendingApiTest {
 
     @Test
     void createsFindsReplacesAndPatchesProfiles() throws Exception {
-        mvc.perform(get("/api/profiles")).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(get("/api/profiles")).andExpect(jsonPath("$.content").isEmpty());
         long id = createProfile("Media-Desk@Example.test");
 
-        mvc.perform(get("/api/profiles")).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get("/api/profiles")).andExpect(jsonPath("$.content.length()").value(1));
         mvc.perform(get("/api/profiles/{id}", id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id))
@@ -60,9 +60,9 @@ class CampusEquipmentLendingApiTest {
                 .andExpect(jsonPath("$.equipmentSummary").value("Camera and audio equipment"))
                 .andExpect(jsonPath("$.tags").value(containsInAnyOrder("media", "Media")));
         mvc.perform(get("/api/profiles/search").param("tag", "mEdIa"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(1));
         mvc.perform(get("/api/profiles/search").param("tag", "med"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content").isEmpty());
 
         json(put("/api/profiles/{id}", id), """
                 {"deskName":"AV Lending","email":"MEDIA-DESK@EXAMPLE.TEST","equipmentSummary":"Audio equipment","tags":["audio"]}
@@ -86,10 +86,10 @@ class CampusEquipmentLendingApiTest {
     void createsFindsReassignsAndPatchesListings() throws Exception {
         long oldOwner = createProfile("first@example.test");
         long newOwner = createProfile("second@example.test");
-        mvc.perform(get("/api/listings")).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(get("/api/listings")).andExpect(jsonPath("$.content").isEmpty());
         long id = createListing(oldOwner);
 
-        mvc.perform(get("/api/listings")).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get("/api/listings")).andExpect(jsonPath("$.content.length()").value(1));
         mvc.perform(get("/api/listings/{id}", id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id))
@@ -99,11 +99,11 @@ class CampusEquipmentLendingApiTest {
                 .andExpect(jsonPath("$.ownerId").value(oldOwner))
                 .andExpect(jsonPath("$.owner").doesNotExist());
         mvc.perform(get("/api/listings/search").param("tag", "CaMeRa"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content.length()").value(1));
         mvc.perform(get("/api/listings/search").param("tag", "cam"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content").isEmpty());
         mvc.perform(get("/api/listings/by-owner/{id}", oldOwner))
-                .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(id));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content[0].id").value(id));
 
         json(put("/api/listings/{id}", id), """
                 {"assetName":"Camera CAM-014 refurbished","description":"Camera body","tags":["optics"],"ownerId":%d}
@@ -121,9 +121,9 @@ class CampusEquipmentLendingApiTest {
                 .andExpect(jsonPath("$.tags[0]").value("optics"))
                 .andExpect(jsonPath("$.ownerId").value(newOwner));
         mvc.perform(get("/api/listings/by-owner/{id}", oldOwner))
-                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content").isEmpty());
         mvc.perform(get("/api/listings/by-owner/{id}", newOwner))
-                .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(id));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content[0].id").value(id));
     }
 
     @Test

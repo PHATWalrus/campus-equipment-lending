@@ -1,19 +1,20 @@
 package edu.sst.campusequipmentlending.service;
 
 import edu.sst.campusequipmentlending.dto.LendingDeskProfileCreateRequest;
+import edu.sst.campusequipmentlending.dto.LendingDeskProfilePageResponse;
 import edu.sst.campusequipmentlending.dto.LendingDeskProfilePatchRequest;
 import edu.sst.campusequipmentlending.dto.LendingDeskProfileReplaceRequest;
 import edu.sst.campusequipmentlending.dto.LendingDeskProfileResponse;
 import edu.sst.campusequipmentlending.entity.LendingDeskProfile;
+import edu.sst.campusequipmentlending.exception.DuplicateLendingDeskProfileEmailException;
+import edu.sst.campusequipmentlending.exception.LendingDeskProfileNotFoundException;
 import edu.sst.campusequipmentlending.repository.LendingDeskProfileRepository;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
-import java.util.List;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
@@ -30,11 +31,14 @@ public class LendingDeskProfileService {
     @Transactional
     public LendingDeskProfileResponse create(LendingDeskProfileCreateRequest request) {
         String email = availableEmail(request.email(), null);
-        return save(new LendingDeskProfile(request.deskName(), email, request.equipmentSummary(), request.tags()));
+        LendingDeskProfile profile = new LendingDeskProfile(request.deskName(), email, request.equipmentSummary(),
+                new LinkedHashSet<>(request.tags()));
+        return save(profile);
     }
 
-    public List<LendingDeskProfileResponse> findAll() {
-        return profiles.findAll().stream().map(LendingDeskProfileService::response).toList();
+    public LendingDeskProfilePageResponse findAll(int page, int size) {
+        return LendingDeskProfilePageResponse.from(CollectionQueries.fetch(page, size, profiles::findAll)
+                .map(LendingDeskProfileService::response));
     }
 
     public LendingDeskProfileResponse findById(Long id) {
@@ -45,7 +49,7 @@ public class LendingDeskProfileService {
     public LendingDeskProfileResponse replace(Long id, LendingDeskProfileReplaceRequest request) {
         LendingDeskProfile profile = requireProfile(id);
         String email = availableEmail(request.email(), id);
-        profile.update(request.deskName(), email, request.equipmentSummary(), request.tags());
+        profile.update(request.deskName(), email, request.equipmentSummary(), new LinkedHashSet<>(request.tags()));
         return save(profile);
     }
 
@@ -57,18 +61,20 @@ public class LendingDeskProfileService {
                 Objects.requireNonNullElse(request.deskName(), profile.getDeskName()),
                 email,
                 Objects.requireNonNullElse(request.equipmentSummary(), profile.getEquipmentSummary()),
-                Objects.requireNonNullElse(request.tags(), profile.getTags())
+                request.tags() == null ? profile.getTags() : new LinkedHashSet<>(request.tags())
         );
         return save(profile);
     }
 
-    public List<LendingDeskProfileResponse> searchByTag(String tag) {
-        return profiles.findDistinctByTag(tag).stream().map(LendingDeskProfileService::response).toList();
+    public LendingDeskProfilePageResponse searchByTag(String tag, int page, int size) {
+        String trimmedTag = CollectionQueries.searchTag(tag);
+        return LendingDeskProfilePageResponse.from(CollectionQueries.fetch(page, size,
+                pageable -> profiles.findDistinctByTag(trimmedTag, pageable)).map(LendingDeskProfileService::response));
     }
 
     private LendingDeskProfile requireProfile(Long id) {
-        return profiles.findById(id).orElseThrow(() ->
-                new ResponseStatusException(HttpStatus.NOT_FOUND, "Lending desk profile " + id + " was not found"));
+        CollectionQueries.checkId(id);
+        return profiles.findById(id).orElseThrow(() -> new LendingDeskProfileNotFoundException(id));
     }
 
     private String availableEmail(String email, Long currentId) {
@@ -76,7 +82,7 @@ public class LendingDeskProfileService {
         profiles.findByEmailIgnoreCase(normalized)
                 .filter(existing -> !existing.getId().equals(currentId))
                 .ifPresent(existing -> {
-                    throw emailConflict(null);
+                    throw new DuplicateLendingDeskProfileEmailException();
                 });
         return normalized;
     }
@@ -89,14 +95,10 @@ public class LendingDeskProfileService {
                     && violation.getConstraintName() != null
                     && violation.getConstraintName().toLowerCase(Locale.ROOT)
                             .contains(LendingDeskProfile.EMAIL_CONSTRAINT)) {
-                throw emailConflict(error);
+                throw new DuplicateLendingDeskProfileEmailException();
             }
             throw error;
         }
-    }
-
-    private static ResponseStatusException emailConflict(Throwable cause) {
-        return new ResponseStatusException(HttpStatus.CONFLICT, "Contact email already exists", cause);
     }
 
     private static LendingDeskProfileResponse response(LendingDeskProfile profile) {

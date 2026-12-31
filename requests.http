@@ -14,7 +14,7 @@ Content-Type: application/json
 ### Retrieve the profile. Expect 200.
 GET {{base}}/api/profiles/{{profileId}}
 
-### List profiles. Expect the new desk in an array.
+### List profiles. Expect the new desk in the content array.
 GET {{base}}/api/profiles
 
 ### Find a complete tag in mixed case. Expect one matching desk.
@@ -29,16 +29,16 @@ Content-Type: application/json
 ### Retrieve the listing. Expect 200 and the numeric ownerId.
 GET {{base}}/api/listings/{{listingId}}
 
-### List equipment. Expect the camera in an array.
+### List equipment. Expect the camera in the content array.
 GET {{base}}/api/listings
 
 ### Find the complete listing tag in mixed case. Expect one matching listing.
 GET {{base}}/api/listings/search?tag=cAmErA
 
-### List equipment under its owner. Expect the camera in an array.
+### List equipment under its owner. Expect the camera in the content array.
 GET {{base}}/api/listings/by-owner/{{profileId}}
 
-### Try a partial tag. Expect 200 and [].
+### Try a partial tag. Expect 200 with empty content and zero total elements.
 GET {{base}}/api/listings/search?tag=cam
 
 ### Try an unknown owner. Expect 404.
@@ -103,3 +103,21 @@ GET {{base}}/api/profiles/{{profileId}}
 
 ### Confirm the listing and its relationship survived the restart.
 GET {{base}}/api/listings/by-owner/{{profileId}}
+
+### Ask for a single result. Expect size 1 and the total number of matching listings.
+GET {{base}}/api/listings/search?tag=camera&page=0&size=1
+
+### Ask for a page beyond the last match. Expect 200 with empty content and unchanged totals.
+GET {{base}}/api/listings/by-owner/{{profileId}}?page=999&size=1
+
+### Send a wrong paging type. Expect 400 with a size field error.
+GET {{base}}/api/profiles?size=abc
+
+### Send a nonpositive ID. Expect 400 with an id field error.
+GET {{base}}/api/listings/0
+
+### Send malformed JSON. Expect 400 with the common error DTO.
+POST {{base}}/api/profiles
+Content-Type: application/json
+
+{

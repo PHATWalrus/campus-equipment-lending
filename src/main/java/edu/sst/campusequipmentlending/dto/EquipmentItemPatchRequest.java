@@ -3,40 +3,54 @@ package edu.sst.campusequipmentlending.dto;
 import com.fasterxml.jackson.annotation.JsonSetter;
 import com.fasterxml.jackson.annotation.Nulls;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
-import java.util.Set;
+import java.util.List;
 
 public class EquipmentItemPatchRequest {
-    @JsonSetter(nulls = Nulls.FAIL)
-    @Pattern(regexp = "(?s).*\\S.*", message = "must not be blank")
-    @Size(max = 255)
+    @Size(min = 2, max = 100)
     private String assetName;
 
-    @JsonSetter(nulls = Nulls.FAIL)
-    @Pattern(regexp = "(?s).*\\S.*", message = "must not be blank")
-    @Size(max = 2000)
+    @Size(min = 5, max = 1000)
     private String description;
 
-    @JsonSetter(nulls = Nulls.FAIL)
-    private Set<@NotBlank @Size(max = 255) String> tags;
+    @Size(max = 10)
+    private List<@NotBlank @Size(max = 40) String> tags;
 
-    @JsonSetter(nulls = Nulls.FAIL)
     @Positive
     private Long ownerId;
 
+    @JsonSetter(nulls = Nulls.FAIL)
+    public void setAssetName(String assetName) {
+        this.assetName = RequestText.trim(assetName);
+    }
+
     public String assetName() {
         return assetName;
+    }
+
+    @JsonSetter(nulls = Nulls.FAIL)
+    public void setDescription(String description) {
+        this.description = RequestText.trim(description);
     }
 
     public String description() {
         return description;
     }
 
-    public Set<String> tags() {
+    @JsonSetter(nulls = Nulls.FAIL)
+    public void setTags(List<String> tags) {
+        this.tags = RequestText.trimTags(tags);
+    }
+
+    public List<String> tags() {
         return tags;
+    }
+
+    @JsonSetter(nulls = Nulls.FAIL)
+    public void setOwnerId(Long ownerId) {
+        this.ownerId = ownerId;
     }
 
     public Long ownerId() {

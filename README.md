@@ -2,7 +2,7 @@
 
 Labs 02 and 03 REST API for campus lending desks and the physical equipment units they manage. Every listing has one owning desk. A desk can own multiple listings.
 
-The `lab-02` tag is the original array-based API. The `lab-03` tag adds validation, pagination, and common error responses to the same project.
+The `lab-02-final` tag contains the array-based API. The `lab-03-final` tag adds validation, pagination, and common error responses to the same project.
 
 ## Run locally
 
@@ -81,7 +81,7 @@ Errors contain `status`, `message`, `path`, and an `errors` map. Invalid fields 
 
 ## Verification
 
-All seven JPA and HTTP integration tests passed with `mvn verify` on Java 17. The suite covers both resources, all five paginated routes, malformed and invalid requests, conflicts, and a simulated server failure.
+Run `mvn verify` on Java 17 for the JPA and HTTP integration tests. The suite covers both resources, all five paginated routes, older padded tags, malformed and invalid requests, conflicts, and a simulated server failure.
 
 A local HTTP check created a profile and listing in Lab 02, then opened the same H2 database with Lab 03. Lab 03 read both records and the owner relationship, rejected an invalid PATCH, and retained a valid PATCH after its next restart.
 

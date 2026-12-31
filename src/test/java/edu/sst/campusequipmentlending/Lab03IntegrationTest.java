@@ -2,6 +2,10 @@ package edu.sst.campusequipmentlending;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import edu.sst.campusequipmentlending.entity.EquipmentItem;
+import edu.sst.campusequipmentlending.entity.LendingDeskProfile;
+import edu.sst.campusequipmentlending.repository.EquipmentItemRepository;
+import edu.sst.campusequipmentlending.repository.LendingDeskProfileRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -14,6 +18,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Set;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.*;
@@ -29,6 +34,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class Lab03IntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
+    @Autowired LendingDeskProfileRepository profiles;
+    @Autowired EquipmentItemRepository listings;
 
     @TestComponent
     @RestController
@@ -152,6 +159,20 @@ class Lab03IntegrationTest {
         mvc.perform(post("/api/listings").contentType(MediaType.APPLICATION_JSON)
                 .content(listing(owner, "Camera", "[]").replace("\"ownerId\":" + owner, "\"ownerId\":" + owner + ".5")))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.ownerId").isString());
+    }
+
+    @Test
+    void findsLegacyTagsWithPaddingOnBothResources() throws Exception {
+        var owner = profiles.save(new LendingDeskProfile(
+                "Audio desk", uniqueEmail(), "Audio recording equipment", Set.of("  legacy optics ", "\tLEGACY OPTICS ")));
+        listings.save(new EquipmentItem(
+                "Legacy camera", "Mirrorless camera", Set.of("\tlegacy optics\u2003", " LEGACY OPTICS "), owner));
+
+        for (String route : new String[]{"/api/profiles/search", "/api/listings/search"}) {
+            mvc.perform(get(route).param("tag", "  Legacy Optics ").param("size", "1"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.content", hasSize(1)))
+                    .andExpect(jsonPath("$.totalElements", is(1)));
+        }
     }
 
     @Test
